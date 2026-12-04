@@ -1,1001 +1,912 @@
-```javascript
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-import {
-  getAuth,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+  <title>UDYOG | উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার</title>
 
-import {
-  getFirestore,
-  collection,
-  doc,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  query,
-  limit,
-  getDocs,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+  <meta
+    name="description"
+    content="উদ্যোগ (UDYOG) উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার"
+  >
 
-import { firebaseConfig } from "./firebase-config.js";
-
-
-// ===============================
-// Firebase
-// ===============================
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-
-// ===============================
-// Helper
-// ===============================
-
-const $ = id => document.getElementById(id);
-
-const loginPanel = $("login-panel");
-const appPanel = $("app-panel");
-const userArea = $("user-area");
-const tbody = $("records-body");
-
-const recordsRef = collection(db, "leadRecords");
-const recordsQuery = query(recordsRef, limit(100));
-
-let records = [];
-let editingId = null;
-let loading = false;
-let savingRecord = false;
-
-
-// ===============================
-// Form fields
-// ===============================
-
-const fields = [
-  "trackingNo",
-  "entryDate",
-  "applicantName",
-  "mobile",
-  "receivingBranch",
-  "officerName"
-];
-
-
-// ===============================
-// Message
-// ===============================
-
-function message(id, text, type = "") {
-  const el = $(id);
-
-  if (!el) return;
-
-  el.textContent = text;
-  el.className = ("message " + type).trim();
-}
-
-
-// ===============================
-// Get form data
-// ===============================
-
-function getFormData() {
-  const data = {};
-
-  fields.forEach(key => {
-    const input = $(key);
-
-    data[key] = input ? input.value.trim() : "";
-  });
-
-  return data;
-}
-
-
-// ===============================
-// Clear form
-// ===============================
-
-function clearForm() {
-
-  const form = $("record-form");
-
-  if (form) {
-    form.reset();
-  }
-
-  editingId = null;
-
-  if ($("form-heading")) {
-    $("form-heading").textContent = "নতুন তথ্য যোগ করুন";
-  }
-
-  if ($("save-btn")) {
-    $("save-btn").textContent = "তথ্য সংরক্ষণ করুন";
-  }
-
-  if ($("cancel-edit-btn")) {
-    $("cancel-edit-btn").hidden = true;
-  }
-}
-
-
-// ===============================
-// Sort records
-// ===============================
-
-function sortRecords() {
-
-  records.sort((a, b) => {
-
-    const dateCompare =
-      String(b.entryDate || "")
-        .localeCompare(String(a.entryDate || ""));
-
-    if (dateCompare !== 0) {
-      return dateCompare;
+  <style>
+    * {
+      box-sizing: border-box;
     }
 
-    return String(a.id || "")
-      .localeCompare(String(b.id || ""));
-  });
-}
-
-
-// ===============================
-// Render table
-// ===============================
-
-function renderTable() {
-
-  const searchInput = $("search-input");
-
-  const term = searchInput
-    ? searchInput.value.trim().toLowerCase()
-    : "";
-
-  const filtered = records.filter(r => {
-
-    return [
-      r.trackingNo,
-      r.applicantName,
-      r.mobile,
-      r.receivingBranch,
-      r.officerName
-    ].some(value =>
-      String(value || "")
-        .toLowerCase()
-        .includes(term)
-    );
-  });
-
-
-  $("record-count").textContent =
-    `মোট ${records.length}টি · দেখানো হচ্ছে ${filtered.length}টি`;
-
-
-  tbody.replaceChildren();
-
-
-  if (!filtered.length) {
-
-    const tr = document.createElement("tr");
-
-    const td = document.createElement("td");
-
-    td.colSpan = 8;
-    td.className = "empty";
-    td.textContent = "কোনো তথ্য পাওয়া যায়নি।";
-
-    tr.appendChild(td);
-
-    tbody.appendChild(tr);
-
-    return;
-  }
-
-
-  filtered.forEach((r, index) => {
-
-    const tr = document.createElement("tr");
-
-
-    const values = [
-      index + 1,
-      r.trackingNo,
-      r.entryDate,
-      r.applicantName,
-      r.mobile,
-      r.receivingBranch,
-      r.officerName
-    ];
-
-
-    values.forEach(value => {
-
-      const td = document.createElement("td");
-
-      td.textContent = value || "—";
-
-      tr.appendChild(td);
-    });
-
-
-    const action = document.createElement("td");
-
-    action.className = "actions no-print";
-
-
-    // Edit button
-    const edit = document.createElement("button");
-
-    edit.type = "button";
-    edit.className = "btn btn-small btn-edit";
-    edit.textContent = "সম্পাদনা";
-
-    edit.addEventListener("click", () => {
-      startEdit(r);
-    });
-
-
-    // Delete button
-    const remove = document.createElement("button");
-
-    remove.type = "button";
-    remove.className = "btn btn-small btn-delete";
-    remove.textContent = "মুছুন";
-
-    remove.addEventListener("click", () => {
-      removeRecord(r.id);
-    });
-
-
-    action.append(edit, remove);
-
-    tr.appendChild(action);
-
-    tbody.appendChild(tr);
-  });
-}
-
-
-// ===============================
-// Load records
-// ===============================
-
-async function loadRecords() {
-
-  if (loading) return;
-
-  loading = true;
-
-  $("record-count").textContent =
-    "তথ্য লোড হচ্ছে...";
-
-
-  try {
-
-    const snapshot = await getDocs(recordsQuery);
-
-
-    records = snapshot.docs.map(item => ({
-
-      id: item.id,
-
-      ...item.data()
-
-    }));
-
-
-    sortRecords();
-
-    renderTable();
-
-
-  } catch (error) {
-
-    console.error("Load error:", error);
-
-
-    message(
-      "form-message",
-      "তথ্য লোড হয়নি: " + error.message,
-      "error"
-    );
-
-
-    $("record-count").textContent =
-      "তথ্য লোড করা যায়নি।";
-
-
-  } finally {
-
-    loading = false;
-
-  }
-}
-
-
-// ===============================
-// Edit record
-// ===============================
-
-function startEdit(record) {
-
-  editingId = record.id;
-
-
-  fields.forEach(key => {
-
-    const input = $(key);
-
-    if (input) {
-      input.value = record[key] || "";
+    body {
+      margin: 0;
+      font-family:
+        Arial,
+        "Noto Sans Bengali",
+        "SolaimanLipi",
+        sans-serif;
+      background: #f3f7f5;
+      color: #222;
     }
 
-  });
+    /* =========================
+       Header
+    ========================= */
 
-
-  $("form-heading").textContent =
-    "তথ্য সম্পাদনা করুন";
-
-
-  $("save-btn").textContent =
-    "পরিবর্তন সংরক্ষণ করুন";
-
-
-  $("cancel-edit-btn").hidden = false;
-
-
-  $("record-form").scrollIntoView({
-    behavior: "smooth",
-    block: "center"
-  });
-}
-
-
-// ===============================
-// SAVE RECORD
-// ===============================
-
-$("record-form").addEventListener(
-  "submit",
-  async event => {
-
-    event.preventDefault();
-
-
-    // Prevent double click
-    if (savingRecord) {
-      return;
+    header {
+      background: #116b45;
+      color: white;
+      padding: 22px 15px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
     }
 
-
-    const user = auth.currentUser;
-
-
-    if (!user) {
-
-      message(
-        "form-message",
-        "আগে লগইন করুন।",
-        "error"
-      );
-
-      return;
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
     }
 
-
-    const data = getFormData();
-
-
-    // Required fields
-    if (
-      !data.trackingNo ||
-      !data.entryDate ||
-      !data.applicantName ||
-      !data.mobile ||
-      !data.receivingBranch
-    ) {
-
-      message(
-        "form-message",
-        "সব প্রয়োজনীয় তথ্য পূরণ করুন।",
-        "error"
-      );
-
-      return;
+    header p {
+      margin: 0;
+      font-size: 15px;
+      opacity: .95;
     }
 
-
-    const button = $("save-btn");
-
-    const wasEditing = Boolean(editingId);
-
-    const editId = editingId;
-
-
-    savingRecord = true;
-
-    button.disabled = true;
-
-    button.textContent =
-      "সংরক্ষণ হচ্ছে...";
-
-
-    message(
-      "form-message",
-      "তথ্য সংরক্ষণ করা হচ্ছে..."
-    );
-
-
-    try {
-
-      // ==================================
-      // EDIT EXISTING RECORD
-      // ==================================
-
-      if (wasEditing) {
-
-        await updateDoc(
-          doc(db, "leadRecords", editId),
-          {
-            ...data,
-
-            updatedAt: serverTimestamp(),
-
-            updatedBy: user.uid
-          }
-        );
-
-
-        // Update local record
-        const index = records.findIndex(
-          r => r.id === editId
-        );
-
-
-        if (index !== -1) {
-
-          records[index] = {
-            ...records[index],
-            ...data
-          };
-
-        }
-
-
-        sortRecords();
-
-        renderTable();
-
-
-        clearForm();
-
-
-        message(
-          "form-message",
-          "তথ্য সফলভাবে পরিবর্তন হয়েছে।",
-          "success"
-        );
-
-
-      }
-
-      // ==================================
-      // NEW RECORD
-      // ==================================
-
-      else {
-
-        const newRecord = {
-
-          ...data,
-
-          createdAt: serverTimestamp(),
-
-          createdBy: user.uid
-
-        };
-
-
-        // Firebase-এ নতুন document তৈরি
-        const docRef = await addDoc(
-          recordsRef,
-          newRecord
-        );
-
-
-        // নতুন ID সহ local list-এ যোগ
-        records.push({
-
-          id: docRef.id,
-
-          ...data
-
-        });
-
-
-        sortRecords();
-
-        renderTable();
-
-
-        clearForm();
-
-
-        message(
-          "form-message",
-          "নতুন তথ্য সফলভাবে সংরক্ষণ হয়েছে।",
-          "success"
-        );
-
-      }
-
-
-    } catch (error) {
-
-      console.error(
-        "SAVE ERROR:",
-        error
-      );
-
-
-      let errorMessage =
-        "সংরক্ষণ করা যায়নি।";
-
-
-      if (
-        error.code ===
-        "permission-denied"
-      ) {
-
-        errorMessage =
-          "Firebase অনুমতি দেয়নি। Firestore Rules পরীক্ষা করুন।";
-
-      }
-
-      else if (
-        error.code ===
-        "failed-precondition"
-      ) {
-
-        errorMessage =
-          "Firebase সেটআপ বা Firestore configuration সমস্যা হয়েছে।";
-
-      }
-
-      else if (
-        error.code ===
-        "unavailable"
-      ) {
-
-        errorMessage =
-          "Firebase বর্তমানে পাওয়া যাচ্ছে না। ইন্টারনেট পরীক্ষা করুন।";
-
-      }
-
-      else if (error.message) {
-
-        errorMessage +=
-          " " + error.message;
-
-      }
-
-
-      message(
-        "form-message",
-        errorMessage,
-        "error"
-      );
-
-
-    } finally {
-
-      savingRecord = false;
-
-      button.disabled = false;
-
-
-      if (editingId) {
-
-        button.textContent =
-          "পরিবর্তন সংরক্ষণ করুন";
-
-      } else {
-
-        button.textContent =
-          "তথ্য সংরক্ষণ করুন";
-
-      }
-
+    /* =========================
+       Container
+    ========================= */
+
+    .container {
+      width: min(1200px, 94%);
+      margin: 25px auto;
     }
 
-  }
-);
+    /* =========================
+       Card
+    ========================= */
 
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 22px;
+      box-shadow: 0 3px 15px rgba(0,0,0,.07);
+    }
 
-// ===============================
-// Delete
-// ===============================
+    .card h2 {
+      margin-top: 0;
+      color: #116b45;
+      font-size: 22px;
+    }
 
-async function removeRecord(id) {
+    /* =========================
+       Login
+    ========================= */
 
-  if (!auth.currentUser) {
+    #login-panel {
+      max-width: 500px;
+      margin: 40px auto;
+    }
 
-    alert("আগে লগইন করুন।");
+    .login-title {
+      text-align: center;
+      margin-bottom: 20px;
+    }
 
-    return;
-  }
+    .login-icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
 
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 7px;
+    }
 
-  if (
-    !confirm(
-      "আপনি কি এই তথ্যটি মুছে ফেলতে চান?"
-    )
-  ) {
+    input,
+    select {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1px solid #ccd8d2;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+      background: white;
+    }
 
-    return;
-  }
+    input:focus,
+    select:focus {
+      border-color: #116b45;
+      box-shadow: 0 0 0 2px rgba(17,107,69,.08);
+    }
 
+    .form-group {
+      margin-bottom: 16px;
+    }
 
-  try {
+    /* =========================
+       Buttons
+    ========================= */
 
-    await deleteDoc(
-      doc(db, "leadRecords", id)
-    );
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 17px;
+      font-size: 15px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: .2s;
+    }
 
+    .btn:hover {
+      opacity: .9;
+      transform: translateY(-1px);
+    }
 
-    records =
-      records.filter(
-        r => r.id !== id
-      );
+    .btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+      transform: none;
+    }
 
+    .btn-primary {
+      background: #116b45;
+      color: white;
+    }
 
-    renderTable();
+    .btn-secondary {
+      background: #64748b;
+      color: white;
+    }
 
+    .btn-danger {
+      background: #c62828;
+      color: white;
+    }
 
-    message(
-      "form-message",
-      "তথ্য সফলভাবে মুছে ফেলা হয়েছে।",
-      "success"
-    );
+    .btn-edit {
+      background: #1976d2;
+      color: white;
+    }
 
+    .btn-delete {
+      background: #c62828;
+      color: white;
+    }
 
-  } catch (error) {
+    .btn-small {
+      padding: 7px 10px;
+      font-size: 13px;
+      margin: 2px;
+    }
 
-    console.error(
-      "Delete error:",
-      error
-    );
+    /* =========================
+       Top user area
+    ========================= */
 
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      background: white;
+      padding: 14px 18px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.06);
+    }
 
-    alert(
-      "মুছে ফেলা যায়নি: " +
-      error.message
-    );
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
 
-  }
-}
+    .user-email {
+      font-weight: bold;
+      color: #116b45;
+    }
 
+    /* =========================
+       Messages
+    ========================= */
 
-// ===============================
-// Login
-// ===============================
+    .message {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      font-size: 14px;
+    }
 
-$("login-form").addEventListener(
-  "submit",
-  async event => {
+    .message:empty {
+      display: none;
+    }
 
-    event.preventDefault();
+    .message.success {
+      background: #e7f7ed;
+      color: #146c3b;
+      border: 1px solid #b8e5c8;
+    }
 
+    .message.error {
+      background: #fdecec;
+      color: #a51d1d;
+      border: 1px solid #f2baba;
+    }
 
-    const button =
-      $("login-form").querySelector(
-        'button[type="submit"]'
-      );
+    /* =========================
+       Form Grid
+    ========================= */
 
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
 
-    button.disabled = true;
+    .full {
+      grid-column: 1 / -1;
+    }
 
-    button.textContent =
-      "লগইন হচ্ছে...";
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
 
+    /* =========================
+       Register section
+    ========================= */
 
-    message(
-      "login-error",
-      "লগইন হচ্ছে..."
-    );
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+      margin-bottom: 15px;
+    }
 
+    .section-header h2 {
+      margin: 0;
+    }
 
-    try {
+    .tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
-      await signInWithEmailAndPassword(
-        auth,
-        $("login-email").value.trim(),
-        $("login-password").value
-      );
+    /* =========================
+       Search
+    ========================= */
 
+    .search-box {
+      margin-bottom: 15px;
+    }
 
-      $("login-form").reset();
+    .record-count {
+      color: #555;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
 
+    /* =========================
+       Table
+    ========================= */
 
-      message(
-        "login-error",
-        ""
-      );
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #e1e7e4;
+      border-radius: 9px;
+    }
 
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 950px;
+    }
 
-    } catch (error) {
+    th {
+      background: #116b45;
+      color: white;
+      padding: 11px 9px;
+      text-align: center;
+      white-space: nowrap;
+    }
 
-      console.error(
-        "Login error:",
-        error
-      );
+    td {
+      padding: 10px 9px;
+      border-bottom: 1px solid #e6ebe8;
+      text-align: center;
+      vertical-align: middle;
+    }
 
+    tbody tr:nth-child(even) {
+      background: #f8fbf9;
+    }
 
-      let errorMessage =
-        "লগইন করা যায়নি: ";
+    tbody tr:hover {
+      background: #eef7f1;
+    }
 
+    .empty {
+      padding: 30px !important;
+      color: #777;
+    }
 
-      if (
-        error.code ===
-        "auth/invalid-credential"
-      ) {
+    .actions {
+      white-space: nowrap;
+    }
 
-        errorMessage +=
-          "ইমেইল অথবা পাসওয়ার্ড ভুল।";
+    /* =========================
+       Footer
+    ========================= */
 
+    footer {
+      text-align: center;
+      color: #666;
+      padding: 25px 10px;
+      font-size: 13px;
+    }
+
+    /* =========================
+       Mobile
+    ========================= */
+
+    @media (max-width: 700px) {
+
+      header h1 {
+        font-size: 23px;
       }
 
-      else if (
-        error.code ===
-        "auth/network-request-failed"
-      ) {
-
-        errorMessage +=
-          "ইন্টারনেট সংযোগ পরীক্ষা করুন।";
-
+      .container {
+        width: 96%;
       }
 
-      else if (
-        error.code ===
-        "auth/too-many-requests"
-      ) {
-
-        errorMessage +=
-          "কিছুক্ষণ পরে আবার চেষ্টা করুন।";
-
+      .card {
+        padding: 16px;
       }
 
-      else {
-
-        errorMessage +=
-          error.message;
-
+      .form-grid {
+        grid-template-columns: 1fr;
       }
 
+      .full {
+        grid-column: auto;
+      }
 
-      message(
-        "login-error",
-        errorMessage,
-        "error"
-      );
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
 
+      .form-actions,
+      .tools {
+        width: 100%;
+      }
 
-    } finally {
-
-      button.disabled = false;
-
-      button.textContent =
-        "লগইন করুন";
-
+      .form-actions .btn,
+      .tools .btn {
+        flex: 1;
+      }
     }
 
-  }
-);
+    /* =========================
+       Print
+    ========================= */
 
+    @media print {
 
-// ===============================
-// Logout
-// ===============================
+      body {
+        background: white;
+      }
 
-$("logout-btn").addEventListener(
-  "click",
-  async () => {
+      header {
+        background: white;
+        color: black;
+        box-shadow: none;
+        border-bottom: 2px solid #222;
+      }
 
-    try {
+      #login-panel,
+      .topbar,
+      #record-form,
+      .search-box,
+      .tools,
+      footer,
+      .no-print {
+        display: none !important;
+      }
 
-      await signOut(auth);
+      #app-panel {
+        display: block !important;
+      }
 
-    } catch (error) {
+      .card {
+        box-shadow: none;
+        padding: 0;
+      }
 
-      alert(
-        "লগআউট করা যায়নি: " +
-        error.message
-      );
+      table {
+        min-width: 100%;
+      }
 
+      th {
+        background: #ddd !important;
+        color: black !important;
+      }
     }
+  </style>
+</head>
 
-  }
-);
+<body>
 
+  <!-- =========================
+       HEADER
+  ========================= -->
 
-// ===============================
-// Authentication
-// ===============================
+  <header>
+    <h1>UDYOG</h1>
+    <p>উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার</p>
+  </header>
 
-onAuthStateChanged(
-  auth,
-  async user => {
 
-    const loggedIn =
-      Boolean(user);
+  <main class="container">
 
+    <!-- =========================
+         LOGIN PANEL
+    ========================= -->
 
-    loginPanel.hidden =
-      loggedIn;
+    <section id="login-panel" class="card">
 
+      <div class="login-title">
+        <div class="login-icon">🔐</div>
 
-    appPanel.hidden =
-      !loggedIn;
+        <h2>নিরাপদ লগইন</h2>
 
+        <p>
+          উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টারে প্রবেশ করতে
+          লগইন করুন।
+        </p>
+      </div>
 
-    userArea.hidden =
-      !loggedIn;
 
+      <form id="login-form">
 
-    if (user) {
+        <div class="form-group">
 
-      $("user-email").textContent =
-        user.email || "";
+          <label for="login-email">
+            ইমেইল
+          </label>
 
+          <input
+            type="email"
+            id="login-email"
+            placeholder="আপনার ইমেইল লিখুন"
+            autocomplete="username"
+            required
+          >
 
-      await loadRecords();
+        </div>
 
-    }
 
-    else {
+        <div class="form-group">
 
-      records = [];
+          <label for="login-password">
+            পাসওয়ার্ড
+          </label>
 
+          <input
+            type="password"
+            id="login-password"
+            placeholder="আপনার পাসওয়ার্ড লিখুন"
+            autocomplete="current-password"
+            required
+          >
 
-      tbody.replaceChildren();
+        </div>
 
 
-      $("record-count").textContent =
-        "";
+        <button
+          type="submit"
+          class="btn btn-primary"
+          style="width:100%;"
+        >
+          লগইন করুন
+        </button>
 
 
-      clearForm();
+        <div
+          id="login-error"
+          class="message"
+          role="alert"
+        ></div>
 
-    }
+      </form>
 
-  }
-);
+    </section>
 
 
-// ===============================
-// Search
-// ===============================
+    <!-- =========================
+         APPLICATION PANEL
+    ========================= -->
 
-$("search-input").addEventListener(
-  "input",
-  renderTable
-);
+    <section id="app-panel" hidden>
 
+      <!-- USER BAR -->
 
-// ===============================
-// Cancel edit
-// ===============================
+      <div
+        id="user-area"
+        class="topbar"
+        hidden
+      >
 
-$("cancel-edit-btn").addEventListener(
-  "click",
-  () => {
+        <div class="user-info">
 
-    clearForm();
+          <span>👤 লগইন:</span>
 
-    message(
-      "form-message",
-      ""
-    );
+          <span
+            id="user-email"
+            class="user-email"
+          ></span>
 
-  }
-);
+        </div>
 
 
-// ===============================
-// Print
-// ===============================
+        <button
+          type="button"
+          id="logout-btn"
+          class="btn btn-danger"
+        >
+          লগআউট
+        </button>
 
-$("print-btn").addEventListener(
-  "click",
-  () => {
+      </div>
 
-    window.print();
 
-  }
-);
+      <!-- =========================
+           INFORMATION
+      ========================= -->
 
+      <section class="card">
 
-// ===============================
-// Excel
-// ===============================
+        <h2>📋 রেজিস্টারের পরিচিতি</h2>
 
-$("excel-btn").addEventListener(
-  "click",
-  () => {
+        <p>
+          এই রেজিস্টারের মাধ্যমে উদ্যোগ (UDYOG) কর্মসূচির
+          আওতায় উপজেলা পর্যায়ের লিড ব্যাংক সংক্রান্ত
+          আবেদন/তথ্য সংরক্ষণ, অনুসন্ধান, সম্পাদনা ও
+          ব্যবস্থাপনা করা যাবে।
+        </p>
 
-    if (!window.XLSX) {
+      </section>
 
-      alert(
-        "Excel লাইব্রেরি লোড হয়নি।"
-      );
 
-      return;
-    }
+      <!-- =========================
+           NEW RECORD FORM
+      ========================= -->
 
+      <section class="card">
 
-    const rows = [
+        <h2 id="form-heading">
+          নতুন তথ্য যোগ করুন
+        </h2>
 
-      [
-        "ক্রমিক",
-        "ট্র্যাকিং নম্বর",
-        "তারিখ",
-        "আবেদনকারীর নাম",
-        "মোবাইল",
-        "আবেদন গ্রহণকারী ব্যাংক ও শাখা",
-        "লিড ব্যাংক কর্মকর্তা"
-      ],
 
+        <form id="record-form">
 
-      ...records.map((r, i) => [
+          <div class="form-grid">
 
-        i + 1,
+            <!-- Tracking -->
 
-        r.trackingNo || "",
+            <div class="form-group">
 
-        r.entryDate || "",
+              <label for="trackingNo">
+                ট্র্যাকিং নম্বর *
+              </label>
 
-        r.applicantName || "",
+              <input
+                type="text"
+                id="trackingNo"
+                placeholder="ট্র্যাকিং নম্বর"
+                required
+              >
 
-        r.mobile || "",
+            </div>
 
-        r.receivingBranch || "",
 
-        r.officerName || ""
+            <!-- Date -->
 
-      ])
+            <div class="form-group">
 
-    ];
+              <label for="entryDate">
+                তারিখ *
+              </label>
 
+              <input
+                type="date"
+                id="entryDate"
+                required
+              >
 
-    const sheet =
-      XLSX.utils.aoa_to_sheet(rows);
+            </div>
 
 
-    const book =
-      XLSX.utils.book_new();
+            <!-- Applicant -->
 
+            <div class="form-group">
 
-    XLSX.utils.book_append_sheet(
-      book,
-      sheet,
-      "লিড রেজিস্টার"
-    );
+              <label for="applicantName">
+                আবেদনকারীর নাম *
+              </label>
 
+              <input
+                type="text"
+                id="applicantName"
+                placeholder="আবেদনকারীর নাম"
+                required
+              >
 
-    XLSX.writeFile(
-      book,
-      "UDYOG-Lead-Register.xlsx"
-    );
+            </div>
 
-  }
-);
-```
+
+            <!-- Mobile -->
+
+            <div class="form-group">
+
+              <label for="mobile">
+                মোবাইল *
+              </label>
+
+              <input
+                type="tel"
+                id="mobile"
+                placeholder="মোবাইল নম্বর"
+                required
+              >
+
+            </div>
+
+
+            <!-- Receiving Branch -->
+
+            <div class="form-group full">
+
+              <label for="receivingBranch">
+                আবেদন গ্রহণকারী ব্যাংক ও শাখা *
+              </label>
+
+              <input
+                type="text"
+                id="receivingBranch"
+                placeholder="ব্যাংকের নাম ও শাখার নাম"
+                required
+              >
+
+            </div>
+
+
+            <!-- Officer -->
+
+            <div class="form-group full">
+
+              <label for="officerName">
+                লিড ব্যাংক শাখা ব্যবস্থাপক /
+                নির্ধারিত কর্মকর্তার নাম
+              </label>
+
+              <input
+                type="text"
+                id="officerName"
+                placeholder="কর্মকর্তার নাম"
+              >
+
+            </div>
+
+
+            <!-- Buttons -->
+
+            <div class="form-actions full">
+
+              <button
+                type="submit"
+                id="save-btn"
+                class="btn btn-primary"
+              >
+                তথ্য সংরক্ষণ করুন
+              </button>
+
+
+              <button
+                type="button"
+                id="cancel-edit-btn"
+                class="btn btn-secondary"
+                hidden
+              >
+                সম্পাদনা বাতিল
+              </button>
+
+            </div>
+
+          </div>
+
+
+          <div
+            id="form-message"
+            class="message"
+            role="status"
+            aria-live="polite"
+          ></div>
+
+        </form>
+
+      </section>
+
+
+      <!-- =========================
+           SAVED RECORDS
+      ========================= -->
+
+      <section class="card">
+
+        <div class="section-header">
+
+          <h2>
+            📊 সংরক্ষিত আবেদনসমূহ
+          </h2>
+
+
+          <div class="tools">
+
+            <button
+              type="button"
+              id="excel-btn"
+              class="btn btn-primary"
+            >
+              📥 Excel ডাউনলোড
+            </button>
+
+
+            <button
+              type="button"
+              id="print-btn"
+              class="btn btn-secondary"
+            >
+              🖨️ প্রিন্ট
+            </button>
+
+          </div>
+
+        </div>
+
+
+        <!-- Search -->
+
+        <div class="search-box">
+
+          <label for="search-input">
+            🔎 তথ্য খুঁজুন
+          </label>
+
+          <input
+            type="search"
+            id="search-input"
+            placeholder="ট্র্যাকিং নম্বর, নাম, মোবাইল, ব্যাংক বা কর্মকর্তার নাম দিয়ে খুঁজুন..."
+          >
+
+        </div>
+
+
+        <!-- Count -->
+
+        <div
+          id="record-count"
+          class="record-count"
+        >
+          মোট 0টি
+        </div>
+
+
+        <!-- Table -->
+
+        <div class="table-wrapper">
+
+          <table>
+
+            <thead>
+
+              <tr>
+
+                <th>ক্রমিক</th>
+
+                <th>
+                  ট্র্যাকিং নম্বর
+                </th>
+
+                <th>
+                  তারিখ
+                </th>
+
+                <th>
+                  আবেদনকারীর নাম
+                </th>
+
+                <th>
+                  মোবাইল
+                </th>
+
+                <th>
+                  আবেদন গ্রহণকারী ব্যাংক ও শাখা
+                </th>
+
+                <th>
+                  লিড ব্যাংক কর্মকর্তা
+                </th>
+
+                <th class="no-print">
+                  কার্যক্রম
+                </th>
+
+              </tr>
+
+            </thead>
+
+
+            <tbody id="records-body">
+
+              <tr>
+
+                <td
+                  colspan="8"
+                  class="empty"
+                >
+                  কোনো তথ্য পাওয়া যায়নি।
+                </td>
+
+              </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </section>
+
+    </section>
+
+  </main>
+
+
+  <!-- =========================
+       FOOTER
+  ========================= -->
+
+  <footer>
+    UDYOG — উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার
+  </footer>
+
+
+  <!-- =========================
+       Excel Library
+  ========================= -->
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
+  ></script>
+
+
+  <!-- =========================
+       Firebase / Application JS
+  ========================= -->
+
+  <script
+    type="module"
+    src="./lead-register.js"
+  ></script>
+
+</body>
+</html>
