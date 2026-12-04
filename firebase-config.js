@@ -1,10 +1,10 @@
-// Firebase Console > Project settings > Your apps থেকে কনফিগারেশন কপি করুন।
-// নিচের প্রতিটি মান আপনার Firebase project-এর আসল মান দিয়ে বদলাবেন।
+
 export const firebaseConfig = {
-  apiKey: "PASTE_YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
-  appId: "PASTE_YOUR_APP_ID"
+  apiKey: "AIzaSyAWPuStbQpwHvJSuSdlUg08xr3mOYlr7CE",
+  authDomain: "udyog-lead-register.firebaseapp.com",
+  projectId: "udyog-lead-register",
+  storageBucket: "udyog-lead-register.firebasestorage.app",
+  messagingSenderId: "477880411518",
+  appId: "1:477880411518:web:e4f7e7244a9dda1db73f2f",
+  measurementId: "G-3FE040WHRC"
 };
