@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -5,124 +6,178 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার - UDYOG">
   <title>উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার - UDYOG</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="lead-register.css">
 </head>
 <body>
-  <main class="page">
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">UDYOG</p>
-        <h1>উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার</h1>
-        <p class="sub">অনলাইন রেজিস্টার · নিরাপদ লগইন</p>
-      </div>
-      <div id="user-area" class="user-area" hidden>
-        <span id="user-email"></span>
-        <button id="logout-btn" class="btn btn-light" type="button">লগআউট</button>
-      </div>
-    </header>
 
-    <section id="login-panel" class="panel login-panel">
-      <h2>ব্যবহারকারী লগইন</h2>
-      <p class="muted">রেজিস্টার ব্যবহার করতে অনুমোদিত ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p>
-      <form id="login-form" class="login-form">
-        <label>ইমেইল
-          <input id="login-email" type="email" autocomplete="username" required placeholder="আপনার ইমেইল">
+<main class="page">
+
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">UDYOG</p>
+      <h1>উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার</h1>
+      <p class="sub">অনলাইন রেজিস্টার · নিরাপদ লগইন</p>
+    </div>
+
+    <div id="user-area" class="user-area" hidden>
+      <span id="user-email"></span>
+      <button id="logout-btn" class="btn btn-light" type="button">লগআউট</button>
+    </div>
+  </header>
+
+  <!-- Login -->
+  <section id="login-panel" class="panel login-panel">
+    <h2>ব্যবহারকারী লগইন</h2>
+    <p class="muted">অনুমোদিত ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p>
+
+    <form id="login-form" class="login-form">
+      <label>ইমেইল
+        <input id="login-email" type="email" autocomplete="username" required placeholder="আপনার ইমেইল">
+      </label>
+
+      <label>পাসওয়ার্ড
+        <input id="login-password" type="password" autocomplete="current-password" required placeholder="পাসওয়ার্ড">
+      </label>
+
+      <button class="btn btn-primary" type="submit">লগইন করুন</button>
+      <p id="login-error" class="message error" role="alert"></p>
+    </form>
+
+    <p class="hint">নতুন ব্যবহারকারীর অ্যাকাউন্ট Firebase Console থেকে অ্যাডমিন তৈরি করবেন।</p>
+  </section>
+
+  <!-- Main application -->
+  <section id="app-panel" hidden>
+
+    <section class="panel info-panel">
+      <h2>রেজিস্টারের পরিচিতি</h2>
+
+      <div class="meta-grid">
+        <label>উপজেলা ও জেলা
+          <input id="meta-area" value="লাকসাম, কুমিল্লা">
         </label>
-        <label>পাসওয়ার্ড
-          <input id="login-password" type="password" autocomplete="current-password" required placeholder="পাসওয়ার্ড">
+
+        <label>উপজেলা কোড
+          <input id="meta-code" value="২০৮">
         </label>
-        <button class="btn btn-primary" type="submit">লগইন করুন</button>
-        <p id="login-error" class="message error" role="alert"></p>
+
+        <label>ব্যাংকের নাম
+          <input id="meta-bank" value="সিটি ব্যাংক পিএলসি">
+        </label>
+
+        <label>শাখা
+          <input id="meta-branch" value="শাখার নাম লিখুন">
+        </label>
+      </div>
+
+      <p class="hint">প্রিন্টের আগে পরিচিতির তথ্য পরিবর্তন করতে পারবেন।</p>
+    </section>
+
+    <!-- New record form -->
+    <section class="panel">
+
+      <div class="section-heading">
+        <div>
+          <h2 id="form-heading">নতুন তথ্য যোগ করুন</h2>
+          <p class="muted">তারকাচিহ্ন (*) দেওয়া ঘরগুলো পূরণ করুন।</p>
+        </div>
+      </div>
+
+      <form id="record-form" class="record-form">
+
+        <label>ট্র্যাকিং নম্বর *
+          <input id="trackingNo" required placeholder="যেমন: UDYOG-0001">
+        </label>
+
+        <label>তারিখ *
+          <input id="entryDate" type="date" required>
+        </label>
+
+        <label>আবেদনকারীর নাম *
+          <input id="applicantName" required placeholder="আবেদনকারীর পূর্ণ নাম">
+        </label>
+
+        <label>মোবাইল *
+          <input id="mobile" type="tel" inputmode="tel" required placeholder="01XXXXXXXXX">
+        </label>
+
+        <label class="wide">আবেদন গ্রহণকারী ব্যাংক ও শাখা *
+          <input id="receivingBranch" required placeholder="ব্যাংক ও শাখার নাম">
+        </label>
+
+        <label class="wide">লিড ব্যাংক শাখা ব্যবস্থাপক / নির্ধারিত কর্মকর্তার নাম
+          <input id="officerName" placeholder="কর্মকর্তার নাম">
+        </label>
+
+        <div class="form-actions wide">
+          <button id="save-btn" class="btn btn-primary" type="submit">
+            তথ্য সংরক্ষণ করুন
+          </button>
+
+          <button id="cancel-edit-btn" class="btn btn-light" type="button" hidden>
+            সম্পাদনা বাতিল
+          </button>
+
+          <span id="form-message" class="message" role="status"></span>
+        </div>
+
       </form>
-      <p class="hint">নতুন ব্যবহারকারীর অ্যাকাউন্ট Firebase Console থেকে অ্যাডমিন তৈরি করবেন। এই পেজে পাবলিক সাইন-আপ নেই।</p>
     </section>
 
-    <section id="app-panel" hidden>
-      <section class="panel info-panel">
-        <h2>রেজিস্টারের পরিচিতি</h2>
-        <div class="meta-grid">
-          <label>উপজেলা ও জেলা<input id="meta-area" value="লাকসাম, কুমিল্লা"></label>
-          <label>উপজেলা কোড<input id="meta-code" value="২০৮"></label>
-          <label>ব্যাংকের নাম<input id="meta-bank" value="সিটি ব্যাংক পিএলসি"></label>
-          <label>শাখা<input id="meta-branch" value="শাখার নাম লিখুন"></label>
-        </div>
-        <p class="hint">প্রিন্টের আগে এই পরিচিতির তথ্য প্রয়োজনমতো পরিবর্তন করুন।</p>
-      </section>
+    <!-- Records table -->
+    <section class="panel">
 
-      <section class="panel">
-        <div class="section-heading">
-          <div>
-            <h2 id="form-heading">নতুন তথ্য যোগ করুন</h2>
-            <p class="muted">তারকাচিহ্ন (*) দেওয়া ঘরগুলো পূরণ করুন।</p>
-          </div>
+      <div class="table-heading">
+        <div>
+          <h2>সংরক্ষিত আবেদনসমূহ</h2>
+          <p id="record-count" class="muted">তথ্য লোড হচ্ছে...</p>
         </div>
-        <form id="record-form" class="record-form">
-          <label>ক্রমিক / ট্র্যাকিং নম্বর
-            <input id="trackingNo" placeholder="যেমন: ১" required>
-          </label>
-          <label>তারিখ *
-            <input id="entryDate" type="date" required>
-          </label>
-          <label>আবেদনকারীর নাম *
-            <input id="applicantName" required placeholder="আবেদনকারীর পূর্ণ নাম">
-          </label>
-          <label>মোবাইল *
-            <input id="mobile" type="tel" inputmode="tel" required placeholder="01XXXXXXXXX">
-          </label>
-          <label class="wide">আবেদন গ্রহণকারী ব্যাংক ও শাখা *
-            <input id="receivingBranch" required placeholder="ব্যাংক ও শাখার নাম">
-          </label>
-          <label class="wide">লিড ব্যাংক শাখা ব্যবস্থাপক / নির্ধারিত কর্মকর্তার নাম
-            <input id="officerName" placeholder="কর্মকর্তার নাম">
-          </label>
-          <div class="form-actions wide">
-            <button id="save-btn" class="btn btn-primary" type="submit">তথ্য সংরক্ষণ করুন</button>
-            <button id="cancel-edit-btn" class="btn btn-light" type="button" hidden>সম্পাদনা বাতিল</button>
-            <span id="form-message" class="message" role="status"></span>
-          </div>
-        </form>
-      </section>
 
-      <section class="panel">
-        <div class="table-heading">
-          <div>
-            <h2>সংরক্ষিত আবেদনসমূহ</h2>
-            <p id="record-count" class="muted">তথ্য লোড হচ্ছে...</p>
-          </div>
-          <div class="toolbar">
-            <input id="search-input" class="search" type="search" placeholder="নাম / মোবাইল / ট্র্যাকিং খুঁজুন">
-            <button id="excel-btn" class="btn btn-success" type="button">Excel ডাউনলোড</button>
-            <button id="print-btn" class="btn btn-light" type="button">প্রিন্ট</button>
-          </div>
+        <div class="toolbar">
+          <input id="search-input" class="search" type="search" placeholder="নাম / মোবাইল / ট্র্যাকিং খুঁজুন">
+          <button id="excel-btn" class="btn btn-success" type="button">Excel ডাউনলোড</button>
+          <button id="print-btn" class="btn btn-light" type="button">প্রিন্ট</button>
         </div>
-        <div class="table-wrap">
-          <table id="records-table">
-            <thead>
-              <tr>
-                <th>ক্রমিক</th>
-                <th>ট্র্যাকিং নম্বর</th>
-                <th>তারিখ</th>
-                <th>আবেদনকারীর নাম</th>
-                <th>মোবাইল</th>
-                <th>আবেদন গ্রহণকারী ব্যাংক ও শাখা</th>
-                <th>লিড ব্যাংক কর্মকর্তা</th>
-                <th class="no-print">কার্যক্রম</th>
-              </tr>
-            </thead>
-            <tbody id="records-body">
-              <tr><td colspan="8" class="empty">তথ্য লোড হচ্ছে...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <p class="footer-note">UDYOG · অনলাইন লিড ব্যাংক ট্র্যাকিং রেজিস্টার</p>
+      </div>
+
+      <div class="table-wrap">
+        <table id="records-table">
+          <thead>
+            <tr>
+              <th>ক্রমিক</th>
+              <th>ট্র্যাকিং নম্বর</th>
+              <th>তারিখ</th>
+              <th>আবেদনকারীর নাম</th>
+              <th>মোবাইল</th>
+              <th>আবেদন গ্রহণকারী ব্যাংক ও শাখা</th>
+              <th>লিড ব্যাংক কর্মকর্তা</th>
+              <th class="no-print">কার্যক্রম</th>
+            </tr>
+          </thead>
+
+          <tbody id="records-body">
+            <tr>
+              <td colspan="8" class="empty">তথ্য লোড হচ্ছে...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
     </section>
-  </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script type="module" src="lead-register.js"></script>
+    <p class="footer-note">UDYOG · অনলাইন লিড ব্যাংক ট্র্যাকিং রেজিস্টার</p>
+
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script type="module" src="lead-register.js"></script>
+
 </body>
 </html>
