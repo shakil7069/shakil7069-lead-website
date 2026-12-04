@@ -12,7 +12,7 @@ import {
   getFirestore,
   collection,
   doc,
-  setDoc,
+  addDoc,
   updateDoc,
   deleteDoc,
   query,
@@ -23,13 +23,12 @@ import {
 
 import { firebaseConfig } from "./firebase-config.js";
 
-// Firebase চালু
+// Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// HTML elements
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 const loginPanel = $("login-panel");
 const appPanel = $("app-panel");
@@ -42,6 +41,7 @@ const recordsQuery = query(recordsRef, limit(100));
 let records = [];
 let editingId = null;
 let loading = false;
+let savingRecord = false;
 
 const fields = [
   "trackingNo",
@@ -54,23 +54,23 @@ const fields = [
 
 // Message
 function message(id, text, type = "") {
-  const element = $(id);
-  element.textContent = text;
-  element.className = ("message " + type).trim();
+  const el = $(id);
+  el.textContent = text;
+  el.className = ("message " + type).trim();
 }
 
-// Form data
+// Get form data
 function getFormData() {
   const data = {};
 
-  fields.forEach((key) => {
+  fields.forEach(key => {
     data[key] = $(key).value.trim();
   });
 
   return data;
 }
 
-// Form clear
+// Clear form
 function clearForm() {
   $("record-form").reset();
 
@@ -81,18 +81,30 @@ function clearForm() {
   $("cancel-edit-btn").hidden = true;
 }
 
-// Table render
+// Sort records
+function sortRecords() {
+  records.sort((a, b) => {
+    const dateCompare = String(b.entryDate || "")
+      .localeCompare(String(a.entryDate || ""));
+
+    if (dateCompare !== 0) return dateCompare;
+
+    return String(a.id).localeCompare(String(b.id));
+  });
+}
+
+// Render table
 function renderTable() {
   const term = $("search-input").value.trim().toLowerCase();
 
-  const filtered = records.filter((r) => {
+  const filtered = records.filter(r => {
     return [
       r.trackingNo,
       r.applicantName,
       r.mobile,
       r.receivingBranch,
       r.officerName
-    ].some((value) =>
+    ].some(value =>
       String(value || "").toLowerCase().includes(term)
     );
   });
@@ -102,7 +114,7 @@ function renderTable() {
 
   tbody.replaceChildren();
 
-  if (filtered.length === 0) {
+  if (!filtered.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
 
@@ -118,6 +130,7 @@ function renderTable() {
   filtered.forEach((r, index) => {
     const tr = document.createElement("tr");
 
+    // Serial number is separate from tracking number
     const values = [
       index + 1,
       r.trackingNo,
@@ -128,7 +141,7 @@ function renderTable() {
       r.officerName
     ];
 
-    values.forEach((value) => {
+    values.forEach(value => {
       const td = document.createElement("td");
       td.textContent = value || "—";
       tr.appendChild(td);
@@ -155,28 +168,22 @@ function renderTable() {
   });
 }
 
-// Firebase থেকে তথ্য লোড
+// Load records from Firebase
 async function loadRecords() {
   if (loading) return;
 
   loading = true;
-
   $("record-count").textContent = "তথ্য লোড হচ্ছে...";
 
   try {
     const snapshot = await getDocs(recordsQuery);
 
-    records = snapshot.docs.map((item) => ({
+    records = snapshot.docs.map(item => ({
       id: item.id,
       ...item.data()
     }));
 
-    records.sort((a, b) =>
-      String(b.entryDate || "").localeCompare(
-        String(a.entryDate || "")
-      )
-    );
-
+    sortRecords();
     renderTable();
 
   } catch (error) {
@@ -195,11 +202,11 @@ async function loadRecords() {
   }
 }
 
-// Edit
+// Edit record
 function startEdit(record) {
   editingId = record.id;
 
-  fields.forEach((key) => {
+  fields.forEach(key => {
     $(key).value = record[key] || "";
   });
 
@@ -213,11 +220,15 @@ function startEdit(record) {
   });
 }
 
-// Save / Update
-$("record-form").addEventListener("submit", async (event) => {
+// Save new record / Update existing record
+$("record-form").addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (!auth.currentUser) {
+  if (savingRecord) return;
+
+  const user = auth.currentUser;
+
+  if (!user) {
     message("form-message", "আগে লগইন করুন।", "error");
     return;
   }
@@ -225,6 +236,7 @@ $("record-form").addEventListener("submit", async (event) => {
   const data = getFormData();
 
   if (
+    !data.trackingNo ||
     !data.entryDate ||
     !data.applicantName ||
     !data.mobile ||
@@ -232,117 +244,100 @@ $("record-form").addEventListener("submit", async (event) => {
   ) {
     message(
       "form-message",
-      "প্রয়োজনীয় সব ঘর পূরণ করুন।",
+      "সব প্রয়োজনীয় তথ্য পূরণ করুন।",
       "error"
     );
     return;
   }
 
   const button = $("save-btn");
+  const wasEditing = Boolean(editingId);
+  const editId = editingId;
+
+  savingRecord = true;
   button.disabled = true;
   button.textContent = "সংরক্ষণ হচ্ছে...";
 
-  const oldRecords = [...records];
-  const currentUser = auth.currentUser;
-
   try {
-    if (editingId) {
-      const id = editingId;
-
-      // দ্রুত টেবিল আপডেট
-      records = records.map((r) =>
-        r.id === id ? { ...r, ...data } : r
+    if (wasEditing) {
+      // Update existing record
+      await updateDoc(
+        doc(db, "leadRecords", editId),
+        {
+          ...data,
+          updatedAt: serverTimestamp(),
+          updatedBy: user.uid
+        }
       );
 
-      renderTable();
-
-      await updateDoc(doc(db, "leadRecords", id), {
-        ...data,
-        updatedAt: serverTimestamp(),
-        updatedBy: currentUser.uid
-      });
-
     } else {
-      const newDoc = doc(recordsRef);
-
-      const newRecord = {
-        id: newDoc.id,
-        ...data
-      };
-
-      records.unshift(newRecord);
-      renderTable();
-
-      await setDoc(newDoc, {
+      // Always create a new document
+      await addDoc(recordsRef, {
         ...data,
         createdAt: serverTimestamp(),
-        createdBy: currentUser.uid
+        createdBy: user.uid
       });
     }
+
+    // Reload only after Firebase confirms success
+    await loadRecords();
 
     clearForm();
 
     message(
       "form-message",
-      "তথ্য সফলভাবে সংরক্ষিত হয়েছে।",
+      wasEditing
+        ? "তথ্য সফলভাবে পরিবর্তন হয়েছে।"
+        : "নতুন তথ্য সফলভাবে সংরক্ষিত হয়েছে।",
       "success"
     );
 
   } catch (error) {
     console.error("Save error:", error);
 
-    // ব্যর্থ হলে আগের তথ্য ফিরিয়ে দিন
-    records = oldRecords;
-    renderTable();
-
     message(
       "form-message",
-      "তথ্য সংরক্ষণ হয়নি: " + error.message,
+      "সংরক্ষণ ব্যর্থ হয়েছে: " + error.message,
       "error"
     );
 
   } finally {
+    savingRecord = false;
     button.disabled = false;
-    button.textContent = editingId
-      ? "পরিবর্তন সংরক্ষণ করুন"
-      : "তথ্য সংরক্ষণ করুন";
+    button.textContent = "তথ্য সংরক্ষণ করুন";
   }
 });
 
-// Delete
+// Delete record
 async function removeRecord(id) {
-  const record = records.find((r) => r.id === id);
-
-  if (!record) return;
+  if (!auth.currentUser) {
+    alert("আগে লগইন করুন।");
+    return;
+  }
 
   if (!confirm("আপনি কি এই তথ্যটি মুছে ফেলতে চান?")) {
     return;
   }
 
-  const oldRecords = [...records];
-
-  records = records.filter((r) => r.id !== id);
-  renderTable();
-
   try {
     await deleteDoc(doc(db, "leadRecords", id));
 
+    await loadRecords();
+
     message(
       "form-message",
-      "তথ্য মুছে ফেলা হয়েছে।",
+      "তথ্য সফলভাবে মুছে ফেলা হয়েছে।",
       "success"
     );
 
   } catch (error) {
-    records = oldRecords;
-    renderTable();
-
+    console.error("Delete error:", error);
     alert("মুছে ফেলা যায়নি: " + error.message);
   }
 }
 
 // Login
-$("login-form").addEventListener("submit", async (event) => {
+$("login-form").addEventListener("submit", async event => {
   event.preventDefault();
 
   const button = $("login-form").querySelector(
@@ -352,10 +347,7 @@ $("login-form").addEventListener("submit", async (event) => {
   button.disabled = true;
   button.textContent = "লগইন হচ্ছে...";
 
-  message(
-    "login-error",
-    "অপেক্ষা করুন, লগইন হচ্ছে..."
-  );
+  message("login-error", "লগইন হচ্ছে...");
 
   try {
     await signInWithEmailAndPassword(
@@ -365,24 +357,19 @@ $("login-form").addEventListener("submit", async (event) => {
     );
 
     $("login-form").reset();
-
     message("login-error", "");
 
   } catch (error) {
     console.error("Login error:", error);
 
-    let errorMessage = "লগইন করা যায়নি। ";
+    let errorMessage = "লগইন করা যায়নি: ";
 
-    if (
-      error.code === "auth/invalid-credential" ||
-      error.code === "auth/wrong-password" ||
-      error.code === "auth/user-not-found"
-    ) {
+    if (error.code === "auth/invalid-credential") {
       errorMessage += "ইমেইল অথবা পাসওয়ার্ড ভুল।";
-    } else if (error.code === "auth/too-many-requests") {
-      errorMessage += "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ অপেক্ষা করুন।";
     } else if (error.code === "auth/network-request-failed") {
       errorMessage += "ইন্টারনেট সংযোগ পরীক্ষা করুন।";
+    } else if (error.code === "auth/too-many-requests") {
+      errorMessage += "কিছুক্ষণ পরে আবার চেষ্টা করুন।";
     } else {
       errorMessage += error.message;
     }
@@ -405,7 +392,7 @@ $("logout-btn").addEventListener("click", async () => {
 });
 
 // Authentication state
-onAuthStateChanged(auth, async (user) => {
+onAuthStateChanged(auth, async user => {
   const loggedIn = Boolean(user);
 
   loginPanel.hidden = loggedIn;
@@ -426,7 +413,7 @@ onAuthStateChanged(auth, async (user) => {
 // Search
 $("search-input").addEventListener("input", renderTable);
 
-// Cancel edit
+// Cancel editing
 $("cancel-edit-btn").addEventListener("click", () => {
   clearForm();
   message("form-message", "");
@@ -467,7 +454,6 @@ $("excel-btn").addEventListener("click", () => {
   ];
 
   const sheet = XLSX.utils.aoa_to_sheet(rows);
-
   const book = XLSX.utils.book_new();
 
   XLSX.utils.book_append_sheet(
