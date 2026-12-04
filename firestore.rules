@@ -1,9 +1,0 @@
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // শুধু Firebase Authentication-এ লগইন করা ব্যবহারকারী রেকর্ড পড়তে/লিখতে পারবেন।
-    match /leadRecords/{recordId} {
-      allow read, create, update, delete: if request.auth != null;
-    }
-  }
-}
