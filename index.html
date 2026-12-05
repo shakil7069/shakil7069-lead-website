@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UDYOG Lead Register</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>UDYOG Lead Register</h1>
+      <p>লিড তথ্য ব্যবস্থাপনা</p>
+    </div>
+    <div id="user-area" class="user-area" hidden>
+      <span id="user-email"></span>
+      <button id="logout-btn" class="btn secondary" type="button">লগআউট</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="login-panel" class="panel login-panel">
+      <h2>অ্যাডমিন লগইন</h2>
+      <p>আপনার Firebase Authentication অ্যাকাউন্ট দিয়ে প্রবেশ করুন।</p>
+      <form id="login-form">
+        <label for="login-email">ইমেইল</label>
+        <input id="login-email" type="email" autocomplete="username" required>
+        <label for="login-password">পাসওয়ার্ড</label>
+        <input id="login-password" type="password" autocomplete="current-password" required>
+        <button id="login-btn" class="btn primary full" type="submit">লগইন করুন</button>
+        <button id="forgot-password-btn" class="link-btn" type="button">পাসওয়ার্ড ভুলে গেছেন?</button>
+        <div id="login-error" class="message" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <section id="app-panel" hidden>
+      <section class="panel">
+        <div class="section-heading">
+          <h2 id="form-heading">নতুন তথ্য যোগ করুন</h2>
+          <span class="hint">* চিহ্নিত ঘরগুলো পূরণ করুন</span>
+        </div>
+        <form id="record-form" class="form-grid">
+          <div>
+            <label for="trackingNo">ট্র্যাকিং নম্বর *</label>
+            <input id="trackingNo" required maxlength="80">
+          </div>
+          <div>
+            <label for="entryDate">তারিখ *</label>
+            <input id="entryDate" type="date" required>
+          </div>
+          <div>
+            <label for="applicantName">আবেদনকারীর নাম *</label>
+            <input id="applicantName" required maxlength="150">
+          </div>
+          <div>
+            <label for="mobile">মোবাইল নম্বর *</label>
+            <input id="mobile" type="tel" required maxlength="30">
+          </div>
+          <div>
+            <label for="receivingBranch">আবেদন গ্রহণকারী ব্যাংক ও শাখা *</label>
+            <input id="receivingBranch" required maxlength="180">
+          </div>
+          <div>
+            <label for="officerName">লিড ব্যাংক কর্মকর্তা *</label>
+            <input id="officerName" required maxlength="150">
+          </div>
+          <div class="form-actions">
+            <button id="save-btn" class="btn primary" type="submit">তথ্য সংরক্ষণ করুন</button>
+            <button id="cancel-edit-btn" class="btn secondary" type="button" hidden>বাতিল</button>
+          </div>
+          <div id="form-message" class="message span-all" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="toolbar">
+          <div>
+            <h2>সংরক্ষিত তথ্য</h2>
+            <span id="record-count" class="hint">মোট ০টি তথ্য</span>
+          </div>
+          <input id="search-input" class="search" type="search" placeholder="নাম, ট্র্যাকিং বা মোবাইল দিয়ে খুঁজুন">
+          <div class="toolbar-actions">
+            <button id="excel-btn" class="btn secondary" type="button">Excel ডাউনলোড</button>
+            <button id="print-btn" class="btn secondary" type="button">প্রিন্ট</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ক্রমিক</th><th>ট্র্যাকিং নম্বর</th><th>তারিখ</th>
+                <th>আবেদনকারীর নাম</th><th>মোবাইল</th>
+                <th>ব্যাংক ও শাখা</th><th>কর্মকর্তা</th><th class="no-print">কাজ</th>
+              </tr>
+            </thead>
+            <tbody id="records-body">
+              <tr><td colspan="8">তথ্য লোড হচ্ছে...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="./lead-register.js"></script>
+</body>
+</html>
