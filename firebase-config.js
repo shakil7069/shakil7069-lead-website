@@ -1,5 +1,5 @@
 export const firebaseConfig = {
-  apiKey: "আপনার আগের API KEY",
+  apiKey: "AIzaSyAWPuStbQpwHvJSuSdlUg08xr3mOYlr7CE",
   authDomain: "udyog-lead-register.firebaseapp.com",
   projectId: "udyog-lead-register",
   storageBucket: "udyog-lead-register.firebasestorage.app",
