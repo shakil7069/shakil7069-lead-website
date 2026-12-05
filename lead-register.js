@@ -5,7 +5,8 @@ import {
   getAuth,
   signInWithEmailAndPassword,
   onAuthStateChanged,
-  signOut
+  signOut,
+  sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
 import {
@@ -27,77 +28,130 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 // HTML elements
-const loginPanel = document.getElementById("login-panel");
-const appPanel = document.getElementById("app-panel");
-const loginForm = document.getElementById("login-form");
-const loginError = document.getElementById("login-error");
-const loginEmail = document.getElementById("login-email");
-const loginPassword = document.getElementById("login-password");
+const $ = (id) => document.getElementById(id);
 
-const userArea = document.getElementById("user-area");
-const userEmail = document.getElementById("user-email");
-const logoutBtn = document.getElementById("logout-btn");
+const loginPanel = $("login-panel");
+const appPanel = $("app-panel");
+const loginForm = $("login-form");
+const loginEmail = $("login-email");
+const loginPassword = $("login-password");
+const loginError = $("login-error");
+const loginBtn = $("login-btn");
+const forgotPasswordBtn = $("forgot-password-btn");
 
-const recordForm = document.getElementById("record-form");
-const trackingNo = document.getElementById("trackingNo");
-const entryDate = document.getElementById("entryDate");
-const applicantName = document.getElementById("applicantName");
-const mobile = document.getElementById("mobile");
-const receivingBranch = document.getElementById("receivingBranch");
-const officerName = document.getElementById("officerName");
+const userArea = $("user-area");
+const userEmail = $("user-email");
+const logoutBtn = $("logout-btn");
 
-const saveBtn = document.getElementById("save-btn");
-const cancelEditBtn = document.getElementById("cancel-edit-btn");
-const formMessage = document.getElementById("form-message");
-const recordsBody = document.getElementById("records-body");
-const recordCount = document.getElementById("record-count");
-const searchInput = document.getElementById("search-input");
+const recordForm = $("record-form");
+const trackingNo = $("trackingNo");
+const entryDate = $("entryDate");
+const applicantName = $("applicantName");
+const mobile = $("mobile");
+const receivingBranch = $("receivingBranch");
+const officerName = $("officerName");
 
-const excelBtn = document.getElementById("excel-btn");
-const printBtn = document.getElementById("print-btn");
-const formHeading = document.getElementById("form-heading");
+const saveBtn = $("save-btn");
+const cancelEditBtn = $("cancel-edit-btn");
+const formMessage = $("form-message");
+const recordsBody = $("records-body");
+const recordCount = $("record-count");
+const searchInput = $("search-input");
+const excelBtn = $("excel-btn");
+const printBtn = $("print-btn");
+const formHeading = $("form-heading");
 
 let records = [];
 let editingId = null;
 
-// Error messages
-function showLoginError(error) {
+// Error message helper
+function firebaseErrorMessage(error) {
   const messages = {
-    "auth/invalid-credential": "ইমেইল অথবা পাসওয়ার্ড ভুল হয়েছে।",
-    "auth/user-not-found": "এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি।",
-    "auth/wrong-password": "পাসওয়ার্ড সঠিক নয়।",
-    "auth/invalid-email": "সঠিক ইমেইল লিখুন।",
-    "auth/too-many-requests": "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।",
-    "auth/unauthorized-domain": "Firebase Authorized domains-এ ওয়েবসাইটের ডোমেইন যোগ করুন।",
-    "auth/network-request-failed": "ইন্টারনেট সংযোগ পরীক্ষা করুন।",
-    "auth/operation-not-allowed": "Firebase Authentication-এ Email/Password চালু করুন।"
+    "auth/invalid-credential":
+      "ইমেইল অথবা পাসওয়ার্ড ভুল হয়েছে। পাসওয়ার্ড রিসেট করে আবার চেষ্টা করুন।",
+    "auth/user-not-found":
+      "এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি।",
+    "auth/wrong-password":
+      "পাসওয়ার্ড সঠিক নয়। পাসওয়ার্ড রিসেট করুন।",
+    "auth/invalid-email":
+      "সঠিক ইমেইল লিখুন।",
+    "auth/too-many-requests":
+      "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+    "auth/unauthorized-domain":
+      "Firebase Authorized domains-এ আপনার ওয়েবসাইটের ডোমেইন যোগ করুন।",
+    "auth/network-request-failed":
+      "ইন্টারনেট সংযোগ পরীক্ষা করুন।",
+    "auth/operation-not-allowed":
+      "Firebase Authentication-এ Email/Password চালু করুন।",
+    "auth/weak-password":
+      "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।",
+    "auth/email-already-in-use":
+      "এই ইমেইল দিয়ে আগে থেকেই অ্যাকাউন্ট রয়েছে।"
   };
 
-  return messages[error.code] || `লগইন ব্যর্থ: ${error.message}`;
+  return messages[error.code] || error.message || "অজানা সমস্যা হয়েছে।";
+}
+
+// Message helper
+function showMessage(element, message, type = "error") {
+  element.textContent = message;
+  element.className = `message ${type}`;
 }
 
 // Login
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  loginError.textContent = "";
-  const button = loginForm.querySelector('button[type="submit"]');
-  button.disabled = true;
-  button.textContent = "লগইন হচ্ছে...";
+  showMessage(loginError, "");
+  loginBtn.disabled = true;
+  loginBtn.textContent = "লগইন হচ্ছে...";
 
   try {
-    const email = loginEmail.value.trim();
-    const password = loginPassword.value;
-
-    await signInWithEmailAndPassword(auth, email, password);
+    await signInWithEmailAndPassword(
+      auth,
+      loginEmail.value.trim(),
+      loginPassword.value
+    );
 
     loginForm.reset();
+
   } catch (error) {
     console.error("Login error:", error);
-    loginError.textContent = showLoginError(error);
+    showMessage(loginError, firebaseErrorMessage(error));
   } finally {
-    button.disabled = false;
-    button.textContent = "লগইন করুন";
+    loginBtn.disabled = false;
+    loginBtn.textContent = "লগইন করুন";
+  }
+});
+
+// Password reset
+forgotPasswordBtn.addEventListener("click", async () => {
+  const email = loginEmail.value.trim();
+
+  if (!email) {
+    showMessage(loginError, "প্রথমে আপনার ইমেইল লিখুন।");
+    loginEmail.focus();
+    return;
+  }
+
+  forgotPasswordBtn.disabled = true;
+  forgotPasswordBtn.textContent = "লিংক পাঠানো হচ্ছে...";
+
+  try {
+    await sendPasswordResetEmail(auth, email);
+
+    showMessage(
+      loginError,
+      "পাসওয়ার্ড পরিবর্তনের লিংক আপনার ইমেইলে পাঠানো হয়েছে। Gmail-এর Inbox ও Spam দেখুন।",
+      "success"
+    );
+
+  } catch (error) {
+    console.error("Password reset error:", error);
+    showMessage(loginError, firebaseErrorMessage(error));
+  } finally {
+    forgotPasswordBtn.disabled = false;
+    forgotPasswordBtn.textContent = "পাসওয়ার্ড ভুলে গেছেন?";
   }
 });
 
@@ -106,11 +160,11 @@ logoutBtn.addEventListener("click", async () => {
   try {
     await signOut(auth);
   } catch (error) {
-    alert("লগআউট করা যায়নি: " + error.message);
+    alert("লগআউট করা যায়নি: " + firebaseErrorMessage(error));
   }
 });
 
-// Authentication status
+// Authentication state
 onAuthStateChanged(auth, async (user) => {
   if (user) {
     loginPanel.hidden = true;
@@ -127,7 +181,7 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 
-// Load records from Firestore
+// Load Firestore records
 async function loadRecords() {
   recordsBody.innerHTML =
     '<tr><td colspan="8">তথ্য লোড হচ্ছে...</td></tr>';
@@ -135,7 +189,7 @@ async function loadRecords() {
   try {
     const snapshot = await getDocs(collection(db, "leadRecords"));
 
-    records = snapshot.docs.map(item => ({
+    records = snapshot.docs.map((item) => ({
       id: item.id,
       ...item.data()
     }));
@@ -147,16 +201,18 @@ async function loadRecords() {
     });
 
     renderRecords();
+
   } catch (error) {
-    console.error("Load error:", error);
+    console.error("Load records error:", error);
+
     recordsBody.innerHTML =
       `<tr><td colspan="8">তথ্য লোড করা যায়নি: ${escapeHTML(error.message)}</td></tr>`;
   }
 }
 
-// Safe HTML text
+// Escape HTML
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -169,8 +225,8 @@ function escapeHTML(value) {
 function renderRecords() {
   const keyword = searchInput.value.trim().toLowerCase();
 
-  const filtered = records.filter(record => {
-    const text = [
+  const filtered = records.filter((record) => {
+    const searchable = [
       record.trackingNo,
       record.entryDate,
       record.applicantName,
@@ -179,7 +235,7 @@ function renderRecords() {
       record.officerName
     ].join(" ").toLowerCase();
 
-    return text.includes(keyword);
+    return searchable.includes(keyword);
   });
 
   recordCount.textContent = `মোট ${filtered.length}টি তথ্য`;
@@ -199,9 +255,15 @@ function renderRecords() {
       <td>${escapeHTML(record.mobile)}</td>
       <td>${escapeHTML(record.receivingBranch)}</td>
       <td>${escapeHTML(record.officerName)}</td>
-      <td class="no-print actions">
-        <button class="btn btn-edit btn-small" data-action="edit" data-id="${escapeHTML(record.id)}">সম্পাদনা</button>
-        <button class="btn btn-delete btn-small" data-action="delete" data-id="${escapeHTML(record.id)}">মুছুন</button>
+      <td class="no-print">
+        <button class="btn btn-edit btn-small"
+          data-action="edit" data-id="${escapeHTML(record.id)}">
+          সম্পাদনা
+        </button>
+        <button class="btn btn-delete btn-small"
+          data-action="delete" data-id="${escapeHTML(record.id)}">
+          মুছুন
+        </button>
       </td>
     </tr>
   `).join("");
@@ -212,8 +274,7 @@ recordForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   if (!auth.currentUser) {
-    formMessage.textContent = "আগে লগইন করুন।";
-    formMessage.className = "message error";
+    showMessage(formMessage, "আগে লগইন করুন।");
     return;
   }
 
@@ -229,44 +290,52 @@ recordForm.addEventListener("submit", async (event) => {
 
   saveBtn.disabled = true;
   saveBtn.textContent = "সংরক্ষণ হচ্ছে...";
-  formMessage.textContent = "";
+  showMessage(formMessage, "");
 
   try {
     if (editingId) {
       await updateDoc(doc(db, "leadRecords", editingId), data);
-      formMessage.textContent = "তথ্য সফলভাবে আপডেট হয়েছে।";
+
+      showMessage(
+        formMessage,
+        "তথ্য সফলভাবে আপডেট হয়েছে।",
+        "success"
+      );
     } else {
       await addDoc(collection(db, "leadRecords"), {
         ...data,
         createdAt: serverTimestamp(),
         createdBy: auth.currentUser.uid
       });
-      formMessage.textContent = "নতুন তথ্য সফলভাবে সংরক্ষণ হয়েছে।";
+
+      showMessage(
+        formMessage,
+        "নতুন তথ্য সফলভাবে সংরক্ষণ হয়েছে।",
+        "success"
+      );
     }
 
-    formMessage.className = "message success";
     resetForm();
     await loadRecords();
 
   } catch (error) {
     console.error("Save error:", error);
-    formMessage.textContent = "সংরক্ষণ ব্যর্থ: " + error.message;
-    formMessage.className = "message error";
+    showMessage(formMessage, "সংরক্ষণ ব্যর্থ: " + error.message);
   } finally {
     saveBtn.disabled = false;
-    saveBtn.textContent = "তথ্য সংরক্ষণ করুন";
+    saveBtn.textContent = editingId ? "আপডেট করুন" : "তথ্য সংরক্ষণ করুন";
   }
 });
 
-// Edit and delete buttons
+// Edit and delete
 recordsBody.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
 
   const id = button.dataset.id;
   const action = button.dataset.action;
+  const record = records.find((item) => item.id === id);
 
-  const record = records.find(item => item.id === id);
   if (!record) return;
 
   if (action === "edit") {
@@ -303,9 +372,7 @@ recordsBody.addEventListener("click", async (event) => {
   }
 });
 
-// Cancel edit
-cancelEditBtn.addEventListener("click", resetForm);
-
+// Reset form
 function resetForm() {
   recordForm.reset();
   editingId = null;
@@ -314,10 +381,12 @@ function resetForm() {
   cancelEditBtn.hidden = true;
 }
 
+cancelEditBtn.addEventListener("click", resetForm);
+
 // Search
 searchInput.addEventListener("input", renderRecords);
 
-// Excel export
+// Excel download
 excelBtn.addEventListener("click", () => {
   if (typeof XLSX === "undefined") {
     alert("Excel লাইব্রেরি লোড হয়নি।");
@@ -337,7 +406,12 @@ excelBtn.addEventListener("click", () => {
   const worksheet = XLSX.utils.json_to_sheet(data);
   const workbook = XLSX.utils.book_new();
 
-  XLSX.utils.book_append_sheet(workbook, worksheet, "UDYOG Register");
+  XLSX.utils.book_append_sheet(
+    workbook,
+    worksheet,
+    "UDYOG Register"
+  );
+
   XLSX.writeFile(workbook, "UDYOG-Lead-Register.xlsx");
 });
 
