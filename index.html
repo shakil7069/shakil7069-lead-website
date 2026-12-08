@@ -1,124 +1,461 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UDYOG Lead Bank Tracking Register</title>
+
 <style>
-:root{--navy:#12345a;--blue:#1769aa;--bg:#f3f6fa;--line:#dce4ed}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,"Noto Sans Bengali",Arial,sans-serif;color:#172536}
-header{background:linear-gradient(120deg,#12345a,#1976b9);color:white;padding:22px 16px}
-.wrap{max-width:1100px;margin:auto;padding:0 14px}h1{font-size:22px;margin:0 0 5px}header p{margin:0;opacity:.9;font-size:14px}
-main{max-width:1100px;margin:20px auto;padding:0 14px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 4px 16px #193c5c0b}
-h2{font-size:18px;margin:0 0 14px;color:var(--navy)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}input{width:100%;padding:11px;border:1px solid #cbd6e2;border-radius:9px;font:inherit;background:white}
-input:focus{outline:2px solid #b9dcfa;border-color:var(--blue)}.full{grid-column:1/-1}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button{border:0;border-radius:9px;padding:11px 15px;background:var(--blue);color:white;font-weight:650;font-size:14px;cursor:pointer}
-button.secondary{background:#e8eff6;color:#173b5d}button.danger{background:#b93838}button:disabled{opacity:.55;cursor:not-allowed}
-small,.muted{color:#607286}.status{font-size:13px;margin-top:10px;white-space:pre-wrap}.hidden{display:none!important}
-table{width:100%;border-collapse:collapse;font-size:13px;min-width:800px}th,td{border:1px solid var(--line);padding:9px;text-align:left}th{background:#edf3f8;color:#23435f}
-.table-wrap{overflow:auto}.row-actions{display:flex;gap:6px}.row-actions button{padding:7px 9px;font-size:12px}
-.topline{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-.login{max-width:430px;margin:35px auto}.notice{padding:11px;border-radius:9px;background:#fff7df;color:#6d5112;font-size:13px;line-height:1.5}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}header{padding:18px 14px}h1{font-size:19px}.panel{padding:14px}}
-@media print{header{display:block!important}.no-print,#appControls,#entryPanel,.login{display:none!important}body{background:white}main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0}.table-wrap{overflow:visible}table{min-width:0;font-size:10px}th,td{padding:5px}}
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f3f6fa;color:#172536;
+ font-family:system-ui,"Noto Sans Bengali",Arial,sans-serif
+}
+header{
+ background:linear-gradient(120deg,#12345a,#1976b9);
+ color:white;padding:22px 15px
+}
+.wrap,main{max-width:1100px;margin:auto;padding:0 14px}
+h1{font-size:22px;margin:0 0 5px}
+header p{margin:0;font-size:14px}
+main{margin:20px auto}
+.panel{
+ background:white;border:1px solid #dce4ed;
+ border-radius:14px;padding:18px;margin-bottom:16px;
+ box-shadow:0 4px 16px #193c5c0b
+}
+h2{font-size:18px;margin:0 0 14px;color:#12345a}
+.grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px
+}
+label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}
+input{
+ width:100%;padding:11px;border:1px solid #cbd6e2;
+ border-radius:9px;font:inherit
+}
+.full{grid-column:1/-1}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+button{
+ border:0;border-radius:9px;padding:11px 15px;
+ background:#1769aa;color:white;font-weight:650;cursor:pointer
+}
+.secondary{background:#e8eff6;color:#173b5d}
+.danger{background:#b93838;color:white}
+button:disabled{opacity:.55}
+.muted{color:#607286}
+.status{font-size:13px;margin-top:10px;white-space:pre-wrap}
+.hidden{display:none!important}
+.topline{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:12px;flex-wrap:wrap
+}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:800px;font-size:13px}
+th,td{border:1px solid #dce4ed;padding:9px;text-align:left}
+th{background:#edf3f8}
+.row-actions{display:flex;gap:5px}
+.row-actions button{padding:7px;font-size:12px}
+.notice{
+ background:#fff7df;color:#6d5112;padding:11px;
+ border-radius:9px;font-size:13px
+}
+.login{max-width:430px;margin:35px auto}
+@media(max-width:650px){
+ .grid{grid-template-columns:1fr}
+ .full{grid-column:auto}
+ h1{font-size:19px}
+ .panel{padding:14px}
+}
+@media print{
+ header{display:block!important}
+ #loginPanel,#appControls,#entryPanel,.no-print{display:none!important}
+ body{background:white}
+ main{padding:0;margin:0}
+ .panel{box-shadow:none;border:0}
+ .table-wrap{overflow:visible}
+ table{min-width:0;font-size:10px}
+}
 </style>
 </head>
+
 <body>
-<header><div class="wrap"><h1>উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার</h1><p>UDYOG Lead Bank Tracking Register</p></div></header>
+<header>
+ <div class="wrap">
+  <h1>উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার</h1>
+  <p>UDYOG Lead Bank Tracking Register</p>
+ </div>
+</header>
+
 <main>
+
 <section id="loginPanel" class="panel login">
-<h2>কর্মকর্তা লগইন</h2>
-<p class="muted">Firebase Authentication-এ তৈরি করা ইমেইল ও পাসওয়ার্ড ব্যবহার করুন।</p>
-<div class="grid"><div class="full"><label>ইমেইল</label><input id="email" type="email" autocomplete="username"></div><div class="full"><label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password"></div></div>
-<div class="actions"><button id="loginBtn">লগইন</button></div><div id="loginStatus" class="status"></div>
+ <h2>কর্মকর্তা লগইন</h2>
+ <p class="muted">Firebase ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p>
+ <div class="grid">
+  <div class="full">
+   <label>ইমেইল</label>
+   <input id="email" type="email" autocomplete="username">
+  </div>
+  <div class="full">
+   <label>পাসওয়ার্ড</label>
+   <input id="password" type="password" autocomplete="current-password">
+  </div>
+ </div>
+ <div class="actions">
+  <button id="loginBtn">লগইন</button>
+ </div>
+ <div id="loginStatus" class="status"></div>
 </section>
+
 <div id="app" class="hidden">
+
 <section id="appControls" class="panel">
-<div class="topline"><div><b id="userLabel"></b><div class="muted" id="syncStatus">ডাটাবেজের সাথে সংযোগ হচ্ছে…</div></div><button id="logoutBtn" class="secondary">লগআউট</button></div>
-<div class="actions"><button id="excelBtn">Excel ডাউনলোড</button><button id="pdfBtn" class="secondary">PDF / প্রিন্ট</button><button id="refreshBtn" class="secondary">রিফ্রেশ</button></div>
-<p class="notice">প্রথমবার ব্যবহারের আগে Firebase Console-এ Firestore Database তৈরি এবং নিচের দেওয়া Security Rules প্রকাশ করতে হবে। শুধু অনুমোদিত লগইন ব্যবহারকারীরাই তথ্য দেখতে ও পরিবর্তন করতে পারবেন।</p>
+ <div class="topline">
+  <div>
+   <b id="userLabel"></b>
+   <div class="muted" id="syncStatus">সংযোগ হচ্ছে...</div>
+  </div>
+  <button id="logoutBtn" class="secondary">লগআউট</button>
+ </div>
+ <div class="actions">
+  <button id="excelBtn">Excel ডাউনলোড</button>
+  <button id="pdfBtn" class="secondary">PDF / প্রিন্ট</button>
+  <button id="refreshBtn" class="secondary">রিফ্রেশ</button>
+ </div>
+ <p class="notice">
+  Firebase Firestore Database এবং Security Rules আগে তৈরি ও প্রকাশ করুন।
+ </p>
 </section>
+
 <section id="entryPanel" class="panel">
-<h2 id="formTitle">নতুন আবেদনকারীর তথ্য যোগ করুন</h2>
-<form id="entryForm">
-<div class="grid">
-<div><label>ট্র্যাকিং নম্বর</label><input id="trackingNo" required placeholder="যেমন: UDYOG-001"></div>
-<div><label>তারিখ</label><input id="entryDate" type="date" required></div>
-<div><label>আবেদনকারীর নাম</label><input id="applicantName" required></div>
-<div><label>মোবাইল নম্বর</label><input id="mobile" inputmode="tel" required></div>
-<div class="full"><label>আবেদন গ্রহণকারী ব্যাংক ও শাখা</label><input id="receivingBank" required></div>
-<div class="full"><label>লিড ব্যাংক শাখা ব্যবস্থাপক / দায়িত্বপ্রাপ্ত কর্মকর্তার নাম বা স্বাক্ষর-সংক্রান্ত তথ্য</label><input id="officer" placeholder="ঐচ্ছিক"></div>
-</div>
-<div class="actions"><button id="saveBtn" type="submit">তথ্য সংরক্ষণ করুন</button><button id="cancelEdit" type="button" class="secondary hidden">সম্পাদনা বাতিল</button></div>
-<div id="formStatus" class="status"></div>
-</form>
+ <h2 id="formTitle">নতুন আবেদনকারীর তথ্য যোগ করুন</h2>
+ <form id="entryForm">
+  <div class="grid">
+   <div>
+    <label>ট্র্যাকিং নম্বর</label>
+    <input id="trackingNo" required placeholder="UDYOG-001">
+   </div>
+   <div>
+    <label>তারিখ</label>
+    <input id="entryDate" type="date" required>
+   </div>
+   <div>
+    <label>আবেদনকারীর নাম</label>
+    <input id="applicantName" required>
+   </div>
+   <div>
+    <label>মোবাইল নম্বর</label>
+    <input id="mobile" inputmode="tel" required>
+   </div>
+   <div class="full">
+    <label>আবেদন গ্রহণকারী ব্যাংক ও শাখা</label>
+    <input id="receivingBank" required>
+   </div>
+   <div class="full">
+    <label>লিড ব্যাংক শাখা ব্যবস্থাপক / দায়িত্বপ্রাপ্ত কর্মকর্তার নাম</label>
+    <input id="officer" placeholder="ঐচ্ছিক">
+   </div>
+  </div>
+  <div class="actions">
+   <button id="saveBtn" type="submit">তথ্য সংরক্ষণ করুন</button>
+   <button id="cancelEdit" type="button" class="secondary hidden">সম্পাদনা বাতিল</button>
+  </div>
+  <div id="formStatus" class="status"></div>
+ </form>
 </section>
+
 <section class="panel">
-<div class="topline"><h2>সংরক্ষিত আবেদনকারীর তালিকা</h2><span id="recordCount" class="muted">০টি তথ্য</span></div>
-<div class="table-wrap"><table><thead><tr><th>ক্রমিক</th><th>ট্র্যাকিং নম্বর</th><th>তারিখ</th><th>আবেদনকারীর নাম</th><th>মোবাইল</th><th>ব্যাংক ও শাখা</th><th>কর্মকর্তা</th><th class="no-print">কাজ</th></tr></thead><tbody id="recordsBody"><tr><td colspan="8">তথ্য লোড হচ্ছে…</td></tr></tbody></table></div>
+ <div class="topline">
+  <h2>সংরক্ষিত আবেদনকারীর তালিকা</h2>
+  <span id="recordCount" class="muted">০টি তথ্য</span>
+ </div>
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>ক্রমিক</th>
+     <th>ট্র্যাকিং নম্বর</th>
+     <th>তারিখ</th>
+     <th>আবেদনকারীর নাম</th>
+     <th>মোবাইল</th>
+     <th>ব্যাংক ও শাখা</th>
+     <th>কর্মকর্তা</th>
+     <th class="no-print">কাজ</th>
+    </tr>
+   </thead>
+   <tbody id="recordsBody">
+    <tr><td colspan="8">তথ্য লোড হচ্ছে...</td></tr>
+   </tbody>
+  </table>
+ </div>
 </section>
 </div>
 </main>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-const firebaseConfig = {
- apiKey: "AIzaSyAZB7tM0jNCh4umiXkmvoFBHG_7zznCno8",
- authDomain: "udyog-lead-bank.firebaseapp.com",
- projectId: "udyog-lead-bank",
- storageBucket: "udyog-lead-bank.firebasestorage.app",
- messagingSenderId: "963742357323",
- appId: "1:963742357323:web:c0f41a4a4872b471197ace",
- measurementId: "G-7229HBEL3K"
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import {
+ getAuth,signInWithEmailAndPassword,
+ onAuthStateChanged,signOut
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+import {
+ getFirestore,collection,addDoc,getDocs,
+ doc,updateDoc,deleteDoc,query,orderBy,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyAZB7tM0jNCh4umiXkmvoFBHG_7zznCno8",
+ authDomain:"udyog-lead-bank.firebaseapp.com",
+ projectId:"udyog-lead-bank",
+ storageBucket:"udyog-lead-bank.firebasestorage.app",
+ messagingSenderId:"963742357323",
+ appId:"1:963742357323:web:c0f41a4a4872b471197ace",
+ measurementId:"G-7229HBEL3K"
 };
-const appFB=initializeApp(firebaseConfig), auth=getAuth(appFB), db=getFirestore(appFB);
+
+const firebase=initializeApp(firebaseConfig);
+const auth=getAuth(firebase);
+const db=getFirestore(firebase);
 const $=id=>document.getElementById(id);
-let records=[], editingId=null;
-const fields=["trackingNo","entryDate","applicantName","mobile","receivingBank","officer"];
+
+let records=[];
+let editingId=null;
+
+const fields=[
+ "trackingNo","entryDate","applicantName",
+ "mobile","receivingBank","officer"
+];
+
 const value=id=>$(id).value.trim();
 const status=(id,msg)=>$(id).textContent=msg;
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function resetForm(){ $("entryForm").reset(); editingId=null; $("formTitle").textContent="নতুন আবেদনকারীর তথ্য যোগ করুন";$("saveBtn").textContent="তথ্য সংরক্ষণ করুন";$("cancelEdit").classList.add("hidden");status("formStatus","");}
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+
+function resetForm(){
+ $("entryForm").reset();
+ editingId=null;
+ $("formTitle").textContent="নতুন আবেদনকারীর তথ্য যোগ করুন";
+ $("saveBtn").textContent="তথ্য সংরক্ষণ করুন";
+ $("cancelEdit").classList.add("hidden");
+ status("formStatus","");
+}
+
 function render(){
- $("recordCount").textContent=`${records.length}টি তথ্য`;
- if(!records.length){$("recordsBody").innerHTML='<tr><td colspan="8">এখনো কোনো তথ্য সংরক্ষণ করা হয়নি।</td></tr>';return;}
- $("recordsBody").innerHTML=records.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.trackingNo)}</td><td>${esc(r.entryDate)}</td><td>${esc(r.applicantName)}</td><td>${esc(r.mobile)}</td><td>${esc(r.receivingBank)}</td><td>${esc(r.officer)}</td><td class="no-print"><div class="row-actions"><button class="secondary" data-edit="${r.id}">এডিট</button><button class="danger" data-delete="${r.id}">মুছুন</button></div></td></tr>`).join("");
- document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editRecord(b.dataset.edit));
- document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>removeRecord(b.dataset.delete));
+ $("recordCount").textContent=records.length+"টি তথ্য";
+
+ if(!records.length){
+  $("recordsBody").innerHTML=
+  '<tr><td colspan="8">এখনো কোনো তথ্য সংরক্ষণ করা হয়নি।</td></tr>';
+  return;
+ }
+
+ $("recordsBody").innerHTML=records.map((r,i)=>`
+ <tr>
+  <td>${i+1}</td>
+  <td>${esc(r.trackingNo)}</td>
+  <td>${esc(r.entryDate)}</td>
+  <td>${esc(r.applicantName)}</td>
+  <td>${esc(r.mobile)}</td>
+  <td>${esc(r.receivingBank)}</td>
+  <td>${esc(r.officer)}</td>
+  <td class="no-print">
+   <div class="row-actions">
+    <button class="secondary" data-edit="${esc(r.id)}">এডিট</button>
+    <button class="danger" data-delete="${esc(r.id)}">মুছুন</button>
+   </div>
+  </td>
+ </tr>`).join("");
+
+ document.querySelectorAll("[data-edit]").forEach(b=>{
+  b.onclick=()=>editRecord(b.dataset.edit);
+ });
+ document.querySelectorAll("[data-delete]").forEach(b=>{
+  b.onclick=()=>removeRecord(b.dataset.delete);
+ });
 }
+
 async function loadRecords(){
- status("syncStatus","তথ্য লোড হচ্ছে…");
- try{const snap=await getDocs(query(collection(db,"leadRecords"),orderBy("createdAt","asc")));records=snap.docs.map(d=>({id:d.id,...d.data()}));render();status("syncStatus","অনলাইনে সংরক্ষিত তথ্য লোড হয়েছে।");}
- catch(e){status("syncStatus","তথ্য লোড হয়নি: "+e.message+" — Firestore তৈরি ও Rules প্রকাশ হয়েছে কি না দেখুন।");}
+ status("syncStatus","তথ্য লোড হচ্ছে...");
+ try{
+  const snap=await getDocs(
+   query(collection(db,"leadRecords"),orderBy("createdAt","asc"))
+  );
+  records=snap.docs.map(d=>({id:d.id,...d.data()}));
+  render();
+  status("syncStatus","অনলাইনে সংরক্ষিত তথ্য লোড হয়েছে।");
+ }catch(e){
+  status("syncStatus","তথ্য লোড হয়নি: "+e.message);
+ }
 }
-function editRecord(id){const r=records.find(x=>x.id===id);if(!r)return;editingId=id;fields.forEach(f=>$(f).value=r[f]||"");$("formTitle").textContent="তথ্য সম্পাদনা করুন";$("saveBtn").textContent="পরিবর্তন সংরক্ষণ করুন";$("cancelEdit").classList.remove("hidden");window.scrollTo({top:$("entryPanel").offsetTop-10,behavior:"smooth"});}
-async function removeRecord(id){const r=records.find(x=>x.id===id);if(!confirm(`"${r?.applicantName||"এই তথ্য"}" মুছে ফেলবেন?`))return;try{await deleteDoc(doc(db,"leadRecords",id));await loadRecords();}catch(e){alert("মুছতে সমস্যা হয়েছে: "+e.message);}}
+
+function editRecord(id){
+ const r=records.find(x=>x.id===id);
+ if(!r)return;
+ editingId=id;
+ fields.forEach(f=>$(f).value=r[f]||"");
+ $("formTitle").textContent="তথ্য সম্পাদনা করুন";
+ $("saveBtn").textContent="পরিবর্তন সংরক্ষণ করুন";
+ $("cancelEdit").classList.remove("hidden");
+ window.scrollTo({top:$("entryPanel").offsetTop-10,behavior:"smooth"});
+}
+
+async function removeRecord(id){
+ const r=records.find(x=>x.id===id);
+ if(!confirm("এই তথ্য মুছে ফেলবেন?"))return;
+ try{
+  await deleteDoc(doc(db,"leadRecords",id));
+  await loadRecords();
+ }catch(e){
+  alert("মুছতে সমস্যা হয়েছে: "+e.message);
+ }
+}
+
 $("entryForm").addEventListener("submit",async e=>{
- e.preventDefault();const data={};fields.forEach(f=>data[f]=value(f));
- $("saveBtn").disabled=true;status("formStatus","সংরক্ষণ হচ্ছে…");
- try{if(editingId)await updateDoc(doc(db,"leadRecords",editingId),{...data,updatedAt:serverTimestamp()});else await addDoc(collection(db,"leadRecords"),{...data,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});resetForm();await loadRecords();status("formStatus","তথ্য সফলভাবে সংরক্ষিত হয়েছে।");}
- catch(err){status("formStatus","সংরক্ষণ হয়নি: "+err.message);}
- finally{$("saveBtn").disabled=false;}
+ e.preventDefault();
+ const data={};
+ fields.forEach(f=>data[f]=value(f));
+ $("saveBtn").disabled=true;
+ status("formStatus","সংরক্ষণ হচ্ছে...");
+ try{
+  if(editingId){
+   await updateDoc(doc(db,"leadRecords",editingId),{
+    ...data,updatedAt:serverTimestamp()
+   });
+  }else{
+   await addDoc(collection(db,"leadRecords"),{
+    ...data,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+   });
+  }
+  resetForm();
+  await loadRecords();
+  status("formStatus","তথ্য সফলভাবে সংরক্ষিত হয়েছে।");
+ }catch(e){
+  status("formStatus","সংরক্ষণ হয়নি: "+e.message);
+ }finally{
+  $("saveBtn").disabled=false;
+ }
 });
+
 $("cancelEdit").onclick=resetForm;
-$("loginBtn").onclick=async()=>{status("loginStatus","লগইন হচ্ছে…");try{await signInWithEmailAndPassword(auth,value("email"),value("password"));status("loginStatus","");}catch(e){status("loginStatus","লগইন হয়নি: "+e.message);}};
+
+$("loginBtn").onclick=async()=>{
+ status("loginStatus","লগইন হচ্ছে...");
+ try{
+  await signInWithEmailAndPassword(auth,value("email"),value("password"));
+  status("loginStatus","");
+ }catch(e){
+  status("loginStatus","লগইন হয়নি: "+e.message);
+ }
+};
+
 $("logoutBtn").onclick=()=>signOut(auth);
 $("refreshBtn").onclick=loadRecords;
-onAuthStateChanged(auth,user=>{if(user){$("loginPanel").classList.add("hidden");$("app").classList.remove("hidden");$("userLabel").textContent=user.email||"লগইন করা ব্যবহারকারী";loadRecords();}else{$("app").classList.add("hidden");$("loginPanel").classList.remove("hidden");}});
+
+onAuthStateChanged(auth,user=>{
+ if(user){
+  $("loginPanel").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("userLabel").textContent=user.email||"লগইন করা ব্যবহারকারী";
+  loadRecords();
+ }else{
+  $("app").classList.add("hidden");
+  $("loginPanel").classList.remove("hidden");
+ }
+});
+
+/* Excel Export */
+
 $("excelBtn").onclick=async()=>{
+ const btn=$("excelBtn");
+ btn.disabled=true;
+ btn.textContent="Excel তৈরি হচ্ছে...";
+
  try{
- const resp=await fetch("./template.xlsx");if(!resp.ok)throw new Error("template.xlsx পাওয়া যায়নি");
- const buf=await resp.arrayBuffer();
- const mod=await import("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/+esm");
- const book=new mod.Workbook();await book.xlsx.load(buf);const sheet=book.worksheets[0];
- records.forEach((r,i)=>{const n=i+9;sheet.getCell(n,1).value=i+1;sheet.getCell(n,2).value=r.trackingNo||"";sheet.getCell(n,3).value=r.entryDate||"";sheet.getCell(n,4).value=r.applicantName||"";sheet.getCell(n,5).value=r.mobile||"";sheet.getCell(n,6).value=r.receivingBank||"";sheet.getCell(n,7).value=r.officer||"";});
- const out=await book.xlsx.writeBuffer();const blob=new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});downloadBlob(blob,"UDYOG-Lead-Bank-Register.xlsx");
- }catch(e){alert("Excel তৈরি হয়নি: "+e.message);}
+  const mod=await import(
+   "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/+esm"
+  );
+  const Workbook=mod.Workbook||mod.default?.Workbook;
+  if(!Workbook)throw new Error("ExcelJS লোড হয়নি");
+
+  const workbook=new Workbook();
+  const sheet=workbook.addWorksheet("আবেদনকারীর তালিকা");
+
+  sheet.columns=[
+   {header:"ক্রমিক",key:"serial",width:10},
+   {header:"ট্র্যাকিং নম্বর",key:"trackingNo",width:22},
+   {header:"তারিখ",key:"entryDate",width:16},
+   {header:"আবেদনকারীর নাম",key:"applicantName",width:25},
+   {header:"মোবাইল",key:"mobile",width:18},
+   {header:"ব্যাংক ও শাখা",key:"receivingBank",width:30},
+   {header:"কর্মকর্তা",key:"officer",width:28}
+  ];
+
+  sheet.mergeCells("A1:G1");
+  sheet.getCell("A1").value="উপজেলা লিড ব্যাংক ট্র্যাকিং রেজিস্টার";
+  sheet.getCell("A1").font={bold:true,size:16};
+  sheet.getCell("A1").alignment={horizontal:"center"};
+  sheet.getRow(1).height=30;
+
+  sheet.getRow(2).font={bold:true};
+
+  records.forEach((r,i)=>{
+   sheet.addRow({
+    serial:i+1,
+    trackingNo:r.trackingNo||"",
+    entryDate:r.entryDate||"",
+    applicantName:r.applicantName||"",
+    mobile:r.mobile||"",
+    receivingBank:r.receivingBank||"",
+    officer:r.officer||""
+   });
+  });
+
+  sheet.eachRow(row=>{
+   row.eachCell(cell=>{
+    cell.alignment={vertical:"middle",wrapText:true};
+   });
+  });
+
+  const buffer=await workbook.xlsx.writeBuffer();
+  const blob=new Blob([buffer],{
+   type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  });
+
+  downloadBlob(blob,"UDYOG-Lead-Bank-Register.xlsx");
+
+ }catch(e){
+  alert("Excel তৈরি হয়নি: "+e.message);
+ }finally{
+  btn.disabled=false;
+  btn.textContent="Excel ডাউনলোড";
+ }
 };
-function downloadBlob(blob,name){const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+
+function downloadBlob(blob,name){
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=name;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+
+/* PDF / Print */
+
 $("pdfBtn").onclick=()=>window.print();
+
+/* Default Date */
+
 $("entryDate").value=new Date().toISOString().slice(0,10);
+
 </script>
-</body></html>
+</body>
+</html>
